@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Orario Sala 2026 PRO</title>
+
+<style>
+:root {
+  --primary: #6366f1;
+  --primary-hover: #4f46e5;
+  --bg: #f8fafc;
+  --text: #1e293b;
+  --border: #e2e8f0;
+  /* Colori Mansioni */
+  --caffetteria: #ffedd5; --caff-text: #9a3412;
+  --ambra: #f3e8ff; --ambra-text: #6b21a8;
+  --riposo: #fee2e2; --rip-text: #991b1b;
+  --buffet: #e0f2fe; --buff-text: #075985;
+  --fuori: #fef9c3; --fuori-text: #854d0e;
+  --tre: #dcfce7; --tre-text: #166534;
+}
+
+body { 
+  font-family: 'Inter', system-ui, -apple-system, sans-serif; 
+  background: var(--bg); 
+  color: var(--text);
+  margin: 0;
+  padding: 40px 20px;
+}
+
+.container { max-width: 1100px; margin: 0 auto; }
+
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 30px;
+}
+
+h1 { font-size: 1.5rem; font-weight: 800; color: #0f172a; margin: 0; }
+
+.topbar { display: flex; gap: 10px; flex-wrap: wrap; }
+
+button {
+  padding: 8px 16px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: white;
+  color: var(--text);
+  font-weight: 600;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: all 0.2s;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+button:hover { background: #f1f5f9; border-color: #cbd5e1; }
+
+button.primary {
+  background: var(--primary);
+  color: white;
+  border: none;
+}
+
+button.primary:hover { background: var(--primary-hover); }
+
+.card {
+  background: white;
+  border-radius: 12px;
+  box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+  overflow: hidden;
+  border: 1px solid var(--border);
+}
+
+#labelSettimana {
+  padding: 15px 20px;
+  background: #f1f5f9;
+  font-weight: 700;
+  border-bottom: 1px solid var(--border);
+  color: var(--primary);
+}
+
+table { width: 100%; border-collapse: collapse; }
+
+th {
+  background: #f8fafc;
+  padding: 12px;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #64748b;
+  border-bottom: 1px solid var(--border);
+}
+
+td {
+  padding: 0;
+  border-bottom: 1px solid var(--border);
+  border-right: 1px solid var(--border);
+}
+
+tr:last-child td { border-bottom: none; }
+
+.nome-cell { background: #f8fafc; width: 150px; }
+
+input {
+  width: 100%;
+  height: 45px;
+  border: none;
+  text-align: center;
+  background: transparent;
+  font-size: 0.9rem;
+  outline: none;
+  padding: 0 5px;
+}
+
+input:focus { background: #fff !important; box-shadow: inset 0 0 0 2px var(--primary); }
+
+.nome-cell input { font-weight: 700; text-align: left; padding-left: 15px; }
+
+/* COLORI MANSIONI */
+.caffetteria { background: var(--caffetteria) !important; color: var(--caff-text); }
+.ambra { background: var(--ambra) !important; color: var(--ambra-text); }
+.riposo { background: var(--riposo) !important; color: var(--rip-text); }
+.buffet { background: var(--buffet) !important; color: var(--buff-text); }
+.fuori { background: var(--fuori) !important; color: var(--fuori-text); }
+.tre { background: var(--tre) !important; color: var(--tre-text); }
+
+@media print {
+  .topbar, button { display: none !important; }
+  body { padding: 0; background: white; }
+  .card { box-shadow: none; border: 1px solid #000; }
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+  <header>
+    <h1>📅 Orario Sala 2026</h1>
+    <div class="topbar">
+      <button onclick="prevSettimana()">⬅️</button>
+      <button onclick="nextSettimana()">➡️</button>
+      <button onclick="nuovaSettimana()" class="primary">➕ Nuova Settimana</button>
+      <button onclick="aggiungiDipendente()">👤 + Dipendente</button>
+      <button onclick="aggiungiMansione()">🛠️ + Mansione</button>
+      <button onclick="window.print()">📄 Esporta PDF</button>
+    </div>
+  </header>
+
+  <div class="card">
+    <div id="labelSettimana"></div>
+    <table>
+      <thead>
+        <tr>
+          <th>Dipendente</th>
+          <th>Lun <span id="d0"></span></th>
+          <th>Mar <span id="d1"></span></th>
+          <th>Mer <span id="d2"></span></th>
+          <th>Gio <span id="d3"></span></th>
+          <th>Ven <span id="d4"></span></th>
+          <th>Sab <span id="d5"></span></th>
+          <th>Dom <span id="d6"></span></th>
+        </tr>
+      </thead>
+      <tbody id="corpo"></tbody>
+    </table>
+  </div>
+</div>
+
+<datalist id="mansioniList"></datalist>
+
+<script>
+// Il resto della logica JS rimane quasi uguale, ho solo pulito i nomi classi
+let mansioni = JSON.parse(localStorage.getItem("mansioni")) || [
+  "Caffetteria", "Ambra", "Riposo", "Buffet", "Fuori Lunch", "Tre Turni", "10-15", "18-23"
+];
+
+let archivio = JSON.parse(localStorage.getItem("orarioMulti")) || [];
+let settimanaCorrente = 0;
+
+if (archivio.length === 0) {
+  archivio.push(creaSettimana(new Date()));
+}
+
+function creaSettimana(dataBase) {
+  let base = new Date(dataBase);
+  let day = base.getDay();
+  let diff = base.getDate() - day + (day == 0 ? -6 : 1);
+  base.setDate(diff);
+  return { start: base.toISOString(), dipendenti: [] };
+}
+
+function aggiornaDate() {
+  let base = new Date(archivio[settimanaCorrente].start);
+  let fine = new Date(base);
+  fine.setDate(base.getDate()+6);
+
+  document.getElementById("labelSettimana").innerText = 
+    "Settimana: " + base.toLocaleDateString('it-IT') + " - " + fine.toLocaleDateString('it-IT');
+
+  for (let i=0;i<7;i++) {
+    let d = new Date(base);
+    d.setDate(base.getDate()+i);
+    document.getElementById("d"+i).innerText = d.getDate()+"/"+(d.getMonth()+1);
+  }
+}
+
+function getClasse(turno) {
+  if (!turno) return "";
+  turno = turno.toLowerCase();
+  if (turno.includes("caff")) return "caffetteria";
+  if (turno.includes("ambra")) return "ambra";
+  if (turno.includes("rip")) return "riposo";
+  if (turno.includes("buffet")) return "buffet";
+  if (turno.includes("fuori")) return "fuori";
+  if (turno.includes("tre")) return "tre";
+  return "";
+}
+
+function render() {
+  let corpo = document.getElementById("corpo");
+  corpo.innerHTML = "";
+  let settimana = archivio[settimanaCorrente];
+
+  settimana.dipendenti.forEach((d,i)=>{
+    let tr = document.createElement("tr");
+    
+    let tdNome = document.createElement("td");
+    tdNome.className="nome-cell";
+    tdNome.innerHTML = `<input value="${d.nome}" onchange="salvaNome(${i},this.value)" placeholder="Nome...">`;
+    tr.appendChild(tdNome);
+
+    for (let g=0;g<7;g++) {
+      let turno = d.turni[g] || "";
+      let td = document.createElement("td");
+      td.className = getClasse(turno);
+      td.innerHTML = `<input list="mansioniList" value="${turno}" onchange="salvaTurno(${i},${g},this.value)">`;
+      tr.appendChild(td);
+    }
+    corpo.appendChild(tr);
+  });
+
+  caricaMansioni();
+  aggiornaDate();
+  salva();
+}
+
+function caricaMansioni() {
+  let dl = document.getElementById("mansioniList");
+  dl.innerHTML = "";
+  mansioni.forEach(m => {
+    let opt = document.createElement("option");
+    opt.value = m;
+    dl.appendChild(opt);
+  });
+}
+
+function aggiungiMansione() {
+  let nuova = prompt("Nuova mansione o turno:");
+  if (nuova) {
+    mansioni.push(nuova.trim());
+    localStorage.setItem("mansioni", JSON.stringify(mansioni));
+    render();
+  }
+}
+
+function nextSettimana(){ if(settimanaCorrente < archivio.length-1) { settimanaCorrente++; render(); } }
+function prevSettimana(){ if(settimanaCorrente > 0) { settimanaCorrente--; render(); } }
+
+function nuovaSettimana(){
+  let ultima = archivio[archivio.length-1];
+  let nuovaData = new Date(ultima.start);
+  nuovaData.setDate(nuovaData.getDate()+7);
+  let nuova = creaSettimana(nuovaData);
+  nuova.dipendenti = ultima.dipendenti.map(d => ({ nome: d.nome, turni: ["","","","","","",""] }));
+  archivio.push(nuova);
+  settimanaCorrente = archivio.length-1;
+  render();
+}
+
+function aggiungiDipendente(){
+  let nome = prompt("Nome dipendente:");
+  if(nome) {
+    archivio[settimanaCorrente].dipendenti.push({ nome: nome, turni: ["","","","","","",""] });
+    render();
+  }
+}
+
+function salvaNome(i,val){ archivio[settimanaCorrente].dipendenti[i].nome=val; salva(); }
+function salvaTurno(i,g,val){ archivio[settimanaCorrente].dipendenti[i].turni[g]=val; render(); }
+function salva(){ localStorage.setItem("orarioMulti",JSON.stringify(archivio)); }
+
+render();
+</script>
+
+</body>
+</html>
